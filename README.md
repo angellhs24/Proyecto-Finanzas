@@ -1,19 +1,26 @@
 # Proyecto de Finanzas — Evaluador de Reemplazo de Maquinaria
 
-Aplicación web interactiva desarrollada con **HTML5, CSS3 y JavaScript** para evaluar proyectos de inversión y reemplazo de maquinaria, calculando en tiempo real:
+Aplicación web interactiva desarrollada con **HTML5, CSS3 y JavaScript** para evaluar proyectos de inversión y reemplazo de maquinaria en tiempo real, compatible al 100% con **GitHub Pages**.
 
-- **Inversión Inicial Neta (Año 0):** Costo del activo nuevo (compra + instalación), venta/toma a cuenta o donativo de la máquina usada, valor en libros y efecto fiscal (ISR).
-- **Flujos de Efectivo Incrementales:** Estado de resultados proyectado año por año con depreciación incremental en línea recta y valor de desecho incremental.
+## Cálculos Financieros Incluidos
+
+- **Inversión Inicial Neta (Año 0):** Compra + instalación, venta/toma a cuenta o donativo de máquina usada, valor contable en libros y efecto fiscal (ISR).
+- **Flujos de Efectivo Incrementales:** Proyección anual detallada con depreciación incremental en línea recta y valor de desecho incremental.
 - **VAN (Valor Actual Neto / VPN):** Descuento de flujos al Costo de Capital con sustituciones paso a paso de la fórmula.
-- **TIR (Tasa Interna de Retorno):** Cálculo exacto (bisección + Newton-Raphson), Índice de Rentabilidad (PI), Periodo de Recuperación (Payback simple y descontado) y dictamen ejecutivo automático.
+- **TIR (Tasa Interna de Retorno):** Cálculo numérico exacto, Índice de Rentabilidad (PI), Periodo de Recuperación (Payback simple y descontado) y dictamen ejecutivo.
 
-## Estructura del Proyecto
+## Formas de Cargar Datos (Funciona en GitHub Pages)
 
-- `index.html` — Estructura semántica de la aplicación.
-- `styles.css` — Hoja de estilos responsiva con modo claro/oscuro y formato de impresión PDF.
-- `app.js` — Motor matemático financiero, casos precargados (*La Mano de Dios, S.A.* y *El Albañil, S.A.*), gráficas interactivas (Chart.js) y exportación a Excel (`.xlsx`) y `.csv`.
+1. **Plantilla Excel Instantánea (Sin API Key):** Descarga el archivo desde el botón **Plantilla Excel**, llena tus datos y arrástralo a la página para cargar todo en 1 segundo. *(Incluso cualquier archivo exportado desde la app puede volver a subirse para editarse).*
+2. **Escáner con IA (Fotos, Word `.docx`, Excel libre `.xlsx`, `.txt` y `.pdf`):** Configura una sola vez tu API Key gratuita de [Google AI Studio](https://aistudio.google.com/apikey) en el botón **Configurar IA** (se guarda únicamente en el `localStorage` de tu navegador y nunca se expone en GitHub).
+3. **Captura / Edición Manual en Tiempo Real** y guardado en **Historial Local**.
 
-## Ver en línea (GitHub Pages)
+## Estructura del Repositorio
 
-Una vez activado GitHub Pages en la rama `main`:
-- **URL:** https://angellhs24.github.io/Proyecto-Finanzas/
+- `index.html` — Estructura semántica HTML5.
+- `styles.css` — Hoja de estilos CSS3 responsiva, modo claro/oscuro y vista de impresión PDF.
+- `app.js` — Motor financiero, importador de documentos/fotos, gráficas (Chart.js) y exportación a Excel (`.xlsx`) y `.csv`.
+
+## Enlace en GitHub Pages
+
+- `https://angellhs24.github.io/Proyecto-Finanzas/`

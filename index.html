@@ -17,9 +17,10 @@
   <!-- Hoja de estilos propia -->
   <link rel="stylesheet" href="styles.css" />
 
-  <!-- Librerías para gráficos interactivos y exportación a Excel (.xlsx) -->
+  <!-- Librerías cliente: Chart.js (gráficas), SheetJS (Excel .xlsx) y Mammoth (Word .docx) -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -37,11 +38,16 @@
           </div>
           <div class="brand-text">
             <h1>Proyecto de Finanzas &mdash; Evaluación de Reemplazo</h1>
-            <p>Cálculo de Inversión Neta, Flujos de Efectivo Incrementales, VAN y TIR</p>
+            <p>Inversión Neta, Flujos de Efectivo, VAN y TIR &bull; Lector de Fotos, Word, Excel y TXT</p>
           </div>
         </div>
 
         <div class="topbar-actions">
+          <button type="button" class="btn btn-subtle" id="btnOpenApiKey" title="Configurar API Key gratuita de Gemini para escanear fotos y documentos">
+            <span id="apiKeyDot" class="status-dot dot-off"></span>
+            <span id="apiKeyBtnLabel">Configurar IA</span>
+          </button>
+
           <button type="button" class="btn btn-subtle" id="btnOpenHistory" title="Ver casos guardados en este navegador">
             <svg xmlns="http://www.w3.org/2000/svg" class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -63,13 +69,6 @@
 
       <div class="topbar-row topbar-subrow">
         <div class="preset-group">
-          <span class="toolbar-label">Casos de estudio:</span>
-          <button type="button" class="btn btn-preset-primary" data-preset="manoDeDios">
-            Caso 1: La Mano de Dios (Pelusa vs. Dieguito)
-          </button>
-          <button type="button" class="btn btn-preset-secondary" data-preset="elAlbanil">
-            Caso 2: El Albañil (El Arqui vs. El Inge)
-          </button>
           <button type="button" class="btn btn-preset-amber" id="btnSaveCase">
             Guardar caso
           </button>
@@ -79,11 +78,14 @@
         </div>
 
         <div class="export-group">
+          <button type="button" class="btn btn-outline" id="btnDownloadTemplate" title="Descarga una plantilla de Excel que puedes llenar y volver a subir sin necesitar API Key">
+            Plantilla Excel
+          </button>
           <button type="button" class="btn btn-success" id="btnExportExcel">
             <svg xmlns="http://www.w3.org/2000/svg" class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
-            Excel (.xlsx)
+            Exportar Excel (.xlsx)
           </button>
           <button type="button" class="btn btn-dark" id="btnExportCSV">CSV</button>
           <button type="button" class="btn btn-outline" id="btnPrint">Imprimir / PDF</button>
@@ -105,29 +107,151 @@
   <!-- ===================================================================== -->
   <main class="container main-content">
 
-    <!-- BANNER DE ENCABEZADO DEL CASO ACTIVO (visible también en impresión) -->
+    <!-- BANNER DE ENCABEZADO DEL CASO ACTIVO -->
     <section class="case-banner print-break">
       <div class="case-banner-badge">ESTUDIO DE REEMPLAZO</div>
       <div class="case-banner-body">
-        <h2 id="bannerTitle">LA MANO DE DIOS, S.A.</h2>
-        <p id="bannerParams">Costo de capital 18% | Mínimo socios 28% | ISR 30% | Horizonte 7 años</p>
+        <h2 id="bannerTitle">NUEVO PROYECTO, S.A.</h2>
+        <p id="bannerParams">Costo de capital 18% | Mínimo socios 25% | ISR 30% | Horizonte 5 años</p>
       </div>
     </section>
 
     <!-- =================================================================== -->
-    <!-- SECCIÓN 1: CAPTURA Y EDICIÓN DE DATOS EN TIEMPO REAL                -->
+    <!-- SECCIÓN 1: IMPORTADOR DE FOTOS, WORD, EXCEL, TXT Y PLANTILLA        -->
+    <!-- =================================================================== -->
+    <section id="importSection" class="card no-print">
+      <button type="button" class="card-collapse-btn" id="btnToggleImport" aria-expanded="true">
+        <div class="section-heading">
+          <span class="step-pill">1</span>
+          <div>
+            <h2>Importar Problema desde Foto, Word (.docx), Excel (.xlsx) o TXT</h2>
+            <p>Sube la Plantilla Excel para carga instantánea sin llave, o escanea fotos / documentos de cualquier formato con IA</p>
+          </div>
+        </div>
+        <div class="collapse-meta">
+          <span class="meta-pill">Fotos &bull; Word &bull; Excel &bull; TXT &bull; PDF</span>
+          <svg id="importChevron" xmlns="http://www.w3.org/2000/svg" class="chevron rotated" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
+      </button>
+
+      <div id="importContent" class="card-body">
+        <!-- Barra rápida de Plantilla Excel sin IA -->
+        <div class="template-callout">
+          <div>
+            <strong>¿Quieres cargar datos sin usar API Key?</strong>
+            <span>Descarga nuestra plantilla en Excel, llena tus números y súbela aquí mismo: se carga en 1 segundo.</span>
+          </div>
+          <div class="template-callout-actions">
+            <button type="button" class="btn btn-preset-secondary" id="btnDownloadTemplateInline">
+              Descargar Plantilla Excel (.xlsx)
+            </button>
+          </div>
+        </div>
+
+        <div class="import-grid">
+          <!-- Columna izquierda: Dropzone unificado para fotos y archivos -->
+          <div class="import-col">
+            <div class="import-col-head">
+              <label>Fotos o Archivos del Ejercicio</label>
+              <div class="import-col-actions">
+                <span id="attachmentsCounter" class="counter-text">0 archivos cargados</span>
+                <button id="btnClearAttachments" type="button" class="link-danger hidden">Limpiar todo</button>
+              </div>
+            </div>
+
+            <!-- Inputs ocultos -->
+            <input
+              id="fileInputUnified"
+              type="file"
+              accept="image/*,.docx,.xlsx,.xls,.csv,.txt,.pdf"
+              multiple
+              class="hidden"
+            />
+            <input
+              id="cameraInputSingle"
+              type="file"
+              accept="image/*"
+              capture="environment"
+              class="hidden"
+            />
+
+            <!-- Zona de arrastrar y soltar -->
+            <div id="dropZone" class="dropzone">
+              <div class="dropzone-icon" aria-hidden="true">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                </svg>
+              </div>
+              <p class="dropzone-title">Arrastra aquí fotos, Word (.docx), Excel (.xlsx), TXT o PDF</p>
+              <p class="dropzone-sub">También puedes pegar capturas de pantalla con <strong>Ctrl+V</strong> (o Cmd+V)</p>
+              <div class="dropzone-buttons">
+                <button type="button" class="btn btn-outline" id="btnPickFiles">
+                  Elegir archivo o foto
+                </button>
+                <button type="button" class="btn btn-preset-primary" id="btnTakePhoto">
+                  + Tomar foto (celular)
+                </button>
+              </div>
+            </div>
+
+            <!-- Lista de documentos cargados (.docx, .xlsx, .txt, .pdf) -->
+            <div id="docChipsList" class="doc-chips hidden"></div>
+
+            <!-- Galería de miniaturas de fotos -->
+            <div id="photoGallery" class="photo-gallery hidden"></div>
+          </div>
+
+          <!-- Columna derecha: Texto libre / vista previa extraída -->
+          <div class="import-col">
+            <div class="import-col-head">
+              <label for="problemText">Enunciado en texto o indicaciones adicionales</label>
+              <button type="button" class="link-subtle" id="btnConfigKeyInline">Configurar clave Gemini</button>
+            </div>
+            <textarea
+              id="problemText"
+              rows="7"
+              placeholder="Puedes pegar aquí el texto del problema desde WhatsApp/Word, o subir archivos a la izquierda y escribir notas extra (ej. 'Usa 30% de ISR y 18% de costo de capital')..."
+            ></textarea>
+          </div>
+        </div>
+
+        <!-- Caja de error si falla algo -->
+        <div id="aiErrorBox" class="alert-error hidden">
+          <span id="aiErrorText"></span>
+        </div>
+
+        <!-- Pie de acción IA -->
+        <div class="import-footer">
+          <p class="import-hint">
+            Si subes la <strong>Plantilla Excel</strong> se llena sola sin IA. Para fotos, Word, TXT o Excel con formato libre, pulsa el botón para extraer los datos con Gemini.
+          </p>
+          <button type="button" class="btn btn-primary-solid" id="btnAnalyzeAI">
+            <svg id="analyzeIcon" xmlns="http://www.w3.org/2000/svg" class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            <span id="analyzeSpinner" class="spinner hidden"></span>
+            <span id="analyzeLabel">Extraer Datos con IA y Calcular</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECCIÓN 2: CAPTURA Y EDICIÓN DE DATOS EN TIEMPO REAL                -->
     <!-- =================================================================== -->
     <section id="editorSection" class="card no-print">
       <button type="button" class="card-collapse-btn" id="btnToggleEditor" aria-expanded="true">
         <div class="section-heading">
-          <span class="step-pill">1</span>
+          <span class="step-pill">2</span>
           <div>
-            <h2>Datos de Entrada del Proyecto (Edición en Tiempo Real)</h2>
-            <p>Modifica cualquier monto, tasa, unidades o costos; todas las tablas y gráficas se recalculan al instante</p>
+            <h2>Verificar / Editar Datos del Proyecto en Tiempo Real</h2>
+            <p>Revisa o modifica cualquier monto, tasa, unidades o costos; todas las tablas se actualizan al instante</p>
           </div>
         </div>
         <div class="collapse-meta">
-          <span id="editorBadge" class="meta-pill">La Mano de Dios, S.A. • 7 años</span>
+          <span id="editorBadge" class="meta-pill">Nuevo Proyecto, S.A. • 5 años</span>
           <svg id="editorChevron" xmlns="http://www.w3.org/2000/svg" class="chevron rotated" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
           </svg>
@@ -135,11 +259,10 @@
       </button>
 
       <div id="editorContent" class="card-body">
-        <!-- Parámetros generales -->
         <div class="params-grid">
           <div class="field field-wide">
             <label for="edEmpresa">Nombre de la Empresa</label>
-            <input id="edEmpresa" type="text" placeholder="Ej. La Mano de Dios, S.A." />
+            <input id="edEmpresa" type="text" placeholder="Ej. Industrial del Norte, S.A." />
           </div>
           <div class="field">
             <label for="edAnios">Horizonte (Años 1–15)</label>
@@ -159,10 +282,8 @@
           </div>
         </div>
 
-        <!-- Tarjetas de Maquinaria Actual y Proveedores -->
         <div id="machinesEditorGrid" class="machines-grid"></div>
 
-        <!-- Encabezado de tabla anual -->
         <div class="annual-header">
           <div>
             <h3>Proyección Anual de Operación</h3>
@@ -184,7 +305,7 @@
     <!-- =================================================================== -->
     <section class="results-bar card">
       <div class="section-heading">
-        <span class="step-pill">2</span>
+        <span class="step-pill">3</span>
         <div>
           <h2>Resultados: Inversión Neta, Flujos de Efectivo, VAN y TIR</h2>
           <p id="activeCompanySubtitle">Evaluación financiera incremental completa</p>
@@ -201,9 +322,8 @@
     <!-- DICTAMEN Y RECOMENDACIÓN EJECUTIVA -->
     <section id="verdictCard" class="verdict-card print-break"></section>
 
-    <!-- RESUMEN EJECUTIVO ESTILO LÁMINA (INVERSIÓN NETA + EVALUACIÓN + FLUJOS RESUMIDOS) -->
+    <!-- RESUMEN EJECUTIVO ESTILO LÁMINA -->
     <section class="summary-grid print-break">
-      <!-- Resumen Inversión Neta -->
       <div class="card">
         <div class="card-header">
           <div>
@@ -219,7 +339,6 @@
         </div>
       </div>
 
-      <!-- Resumen Evaluación VAN y TIR -->
       <div class="card">
         <div class="card-header">
           <div>
@@ -236,7 +355,7 @@
       </div>
     </section>
 
-    <!-- Resumen Comparativo de Flujos Incrementales (igual a la lámina) -->
+    <!-- Resumen Comparativo de Flujos Incrementales -->
     <section class="card print-break">
       <div class="card-header">
         <div>
@@ -257,7 +376,6 @@
     <!-- DESGLOSE COMPLETO DE CÉDULAS CONTABLES Y FINANCIERAS                -->
     <!-- =================================================================== -->
     <section class="detail-grid">
-      <!-- Tabla 1: Depreciación y Valor en Libros -->
       <div class="card print-break">
         <div class="card-header">
           <div>
@@ -274,7 +392,6 @@
         <div id="difDepFooter" class="card-footer-highlight"></div>
       </div>
 
-      <!-- Tabla 2: Inversión Inicial Neta Detallada -->
       <div class="card print-break">
         <div class="card-header">
           <div>
@@ -292,7 +409,7 @@
       </div>
     </section>
 
-    <!-- Cédulas 3 y 4: Estado de Resultados Incremental y Flujos de Efectivo por Opción -->
+    <!-- Cédulas 3 y 4: Estado de Resultados Incremental y Flujos de Efectivo -->
     <section id="flowsContainer" class="stack-lg"></section>
 
     <!-- Cédula 5: Evaluación Financiera Completa -->
@@ -357,6 +474,56 @@
       <p>Proyecto de Finanzas &bull; Calculadora Web de Inversión Neta, Flujos de Efectivo, VAN y TIR (HTML5 + CSS3 + JavaScript)</p>
     </div>
   </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL DE CONFIGURACIÓN DE API KEY (GEMINI)                            -->
+  <!-- ===================================================================== -->
+  <div id="apiKeyModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="apiKeyModalTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <h3 id="apiKeyModalTitle">Configurar Lector IA (Google Gemini)</h3>
+          <p>La clave se guarda solo en tu navegador y nunca se sube a GitHub</p>
+        </div>
+        <button type="button" class="btn btn-subtle" id="btnCloseApiKey">Cerrar</button>
+      </div>
+      <div class="modal-body modal-form">
+        <div class="guide-box">
+          <strong>¿Cómo obtener tu API Key gratuita (1 minuto)?</strong>
+          <ol>
+            <li>Abre <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com/apikey</a> con tu cuenta de Google.</li>
+            <li>Haz clic en <strong>"Create API key"</strong> (es gratuita, no pide tarjeta).</li>
+            <li>Copia la clave que empieza con <code>AIza...</code> y pégala abajo.</li>
+          </ol>
+        </div>
+
+        <div class="field">
+          <label for="apiKeyInput">API Key de Gemini</label>
+          <input id="apiKeyInput" type="password" placeholder="AIzaSy..." autocomplete="off" />
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" id="btnDeleteApiKey">Borrar clave</button>
+          <button type="button" class="btn btn-primary-solid" id="btnSaveApiKey">Guardar clave en este navegador</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL LIGHTBOX PARA VER FOTOS AMPLIADAS                               -->
+  <!-- ===================================================================== -->
+  <div id="lightboxModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="lightboxTitle">
+    <div class="modal-panel modal-panel-lg">
+      <div class="modal-header">
+        <h3 id="lightboxTitle">Vista previa</h3>
+        <button type="button" class="btn btn-subtle" id="btnCloseLightbox">Cerrar</button>
+      </div>
+      <div class="lightbox-body">
+        <img id="lightboxImg" src="" alt="Vista ampliada de la fotografía" />
+      </div>
+    </div>
+  </div>
 
   <!-- ===================================================================== -->
   <!-- MODAL DE HISTORIAL                                                    -->

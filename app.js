@@ -6,108 +6,68 @@
 'use strict';
 
 // ============================================================================
-// 1. CASOS DE ESTUDIO PRECARGADOS
+// 1. ESTADO INICIAL Y CONSTANTES DE ALMACENAMIENTO
 // ============================================================================
-const PRESETS = {
-  manoDeDios: {
-    empresa: 'La Mano de Dios, S.A.',
+function createBlankState() {
+  return {
+    empresa: 'Nuevo Proyecto, S.A.',
     tasaISR: 30,
     costoCapital: 18,
-    rendimientoMinimo: 28,
-    horizonteAnios: 7,
+    rendimientoMinimo: 25,
+    horizonteAnios: 5,
     maquinaActual: {
-      compra: 6900000,
-      instalacion: 400000,
-      valorDesecho: 300000,
-      vidaUtil: 14,
-      aniosUso: 7
+      compra: 0,
+      instalacion: 0,
+      valorDesecho: 0,
+      vidaUtil: 10,
+      aniosUso: 0
     },
     proveedores: [
       {
-        nombre: 'PELUSA',
-        compra: 9300000,
-        instalacion: 200000,
-        valorDesecho: 400000,
-        vidaUtil: 7,
-        ventaUsada: 3500000,
-        tipoDisposicion: 'toma_a_cuenta',
-        cvPorcentaje: 40,
-        unidadesPorAnio: [14000, 14000, 16000, 16000, 16000, 15000, 15000],
-        preciosPorAnio: [400, 410, 420, 430, 440, 450, 460],
-        costosFijosPorAnio: [1000000, 1100000, 1200000, 1300000, 1400000, 1500000, 1600000],
-        ahorrosPorAnio: [0, 0, 0, 0, 0, 0, 0]
-      },
-      {
-        nombre: 'DIEGUITO',
-        compra: 11800000,
-        instalacion: 400000,
-        valorDesecho: 300000,
-        vidaUtil: 7,
-        ventaUsada: 4000000,
-        tipoDisposicion: 'venta',
-        cvPorcentaje: 40,
-        unidadesPorAnio: [19000, 19000, 19000, 22000, 22000, 22000, 22000],
-        preciosPorAnio: [400, 410, 420, 430, 440, 450, 460],
-        costosFijosPorAnio: [1300000, 1400000, 1500000, 1600000, 1700000, 1800000, 1900000],
-        ahorrosPorAnio: [0, 0, 0, 0, 0, 0, 0]
-      }
-    ]
-  },
-  elAlbanil: {
-    empresa: 'El Albañil, S.A.',
-    tasaISR: 30,
-    costoCapital: 18,
-    rendimientoMinimo: 35,
-    horizonteAnios: 6,
-    maquinaActual: {
-      compra: 5100000,
-      instalacion: 500000,
-      valorDesecho: 320000,
-      vidaUtil: 11,
-      aniosUso: 5
-    },
-    proveedores: [
-      {
-        nombre: 'EL ARQUI',
-        compra: 9900000,
-        instalacion: 200000,
-        valorDesecho: 500000,
-        vidaUtil: 6,
-        ventaUsada: 3300000,
-        tipoDisposicion: 'toma_a_cuenta',
-        cvPorcentaje: 38,
-        unidadesPorAnio: [10000, 10000, 11000, 11000, 12000, 12000],
-        preciosPorAnio: [650, 650, 680, 700, 730, 730],
-        costosFijosPorAnio: [0, 0, 0, 0, 0, 0],
-        ahorrosPorAnio: [0, 0, 0, 0, 0, 0]
-      },
-      {
-        nombre: 'EL INGE',
-        compra: 10800000,
-        instalacion: 400000,
-        valorDesecho: 400000,
-        vidaUtil: 6,
+        nombre: 'OPCIÓN A',
+        compra: 0,
+        instalacion: 0,
+        valorDesecho: 0,
+        vidaUtil: 5,
         ventaUsada: 0,
-        tipoDisposicion: 'donativo',
-        cvPorcentaje: 30,
-        unidadesPorAnio: [13000, 14000, 15000, 16000, 17000, 18000],
-        preciosPorAnio: [650, 650, 680, 700, 730, 730],
-        costosFijosPorAnio: [0, 0, 0, 0, 0, 0],
-        ahorrosPorAnio: [500000, 500000, 500000, 500000, 500000, 500000]
+        tipoDisposicion: 'venta',
+        cvPorcentaje: 0,
+        unidadesPorAnio: [0, 0, 0, 0, 0],
+        preciosPorAnio: [0, 0, 0, 0, 0],
+        costosFijosPorAnio: [0, 0, 0, 0, 0],
+        ahorrosPorAnio: [0, 0, 0, 0, 0]
+      },
+      {
+        nombre: 'OPCIÓN B',
+        compra: 0,
+        instalacion: 0,
+        valorDesecho: 0,
+        vidaUtil: 5,
+        ventaUsada: 0,
+        tipoDisposicion: 'venta',
+        cvPorcentaje: 0,
+        unidadesPorAnio: [0, 0, 0, 0, 0],
+        preciosPorAnio: [0, 0, 0, 0, 0],
+        costosFijosPorAnio: [0, 0, 0, 0, 0],
+        ahorrosPorAnio: [0, 0, 0, 0, 0]
       }
     ]
-  }
-};
+  };
+}
 
 const HISTORY_KEY = 'proyecto_finanzas_history_v1';
 const THEME_KEY = 'proyecto_finanzas_theme_v1';
+const API_KEY_STORAGE = 'proyecto_finanzas_gemini_key_v1';
+const MAX_PHOTOS = 8;
 
-let appState = clone(PRESETS.manoDeDios);
+let appState = createBlankState();
 let includeSalvage = true;
 let lastComputed = null;
 let chartFlowsInstance = null;
 let chartProfileInstance = null;
 let toastTimer = null;
+let uploadedPhotos = []; // [{ id, name, mimeType, base64, dataUrl }]
+let uploadedDocs = [];   // [{ id, name, ext, kind: 'text'|'pdf', text?, base64?, mimeType? }]
 
 // ============================================================================
 // 2. UTILIDADES DE FORMATO Y NORMALIZACIÓN
@@ -1322,6 +1282,9 @@ function exportAllToExcel() {
   wsS['!cols'] = [{ wch: 24 }, { wch: 20 }, { wch: 22 }, { wch: 22 }];
   XLSX.utils.book_append_sheet(wb, wsS, 'Sustituciones_VAN');
 
+  // Hoja 6: Plantilla_Datos (permite volver a subir este mismo Excel para editarlo en la web sin IA)
+  XLSX.utils.book_append_sheet(wb, buildTemplateSheet(state), 'Plantilla_Datos');
+
   const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
   const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   const fileName = cleanFilename(state.empresa, 'xlsx');
@@ -1375,7 +1338,604 @@ function triggerDownload(blob, fileName) {
 }
 
 // ============================================================================
-// 8. HISTORIAL LOCAL, TEMA CLARO/OSCURO Y EVENTOS DE INTERFAZ
+// 8. PLANTILLA EXCEL (SIN IA), LECTOR DE WORD/EXCEL/TXT/PDF/FOTOS Y GEMINI IA
+// ============================================================================
+function cleanNum(val) {
+  if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+  if (val === null || val === undefined) return 0;
+  const cleaned = String(val).replace(/[$,%\s,]/g, '').trim();
+  const n = parseFloat(cleaned);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function buildTemplateSheet(state) {
+  const cur = state.maquinaActual;
+  const hasB = state.proveedores.length > 1;
+  const provA = state.proveedores[0];
+  const provB = hasB ? state.proveedores[1] : {
+    nombre: 'OPCIÓN B',
+    compra: 0,
+    instalacion: 0,
+    valorDesecho: 0,
+    vidaUtil: state.horizonteAnios,
+    tipoDisposicion: 'venta',
+    ventaUsada: 0,
+    cvPorcentaje: 0,
+    unidadesPorAnio: [],
+    preciosPorAnio: [],
+    costosFijosPorAnio: [],
+    ahorrosPorAnio: []
+  };
+
+  const aoa = [
+    ['PLANTILLA DE DATOS - PROYECTO DE FINANZAS'],
+    ['Instrucciones: Edita las celdas de datos, guarda el archivo y súbelo en la página web. Se carga al instante sin API Key.'],
+    [],
+    ['PARÁMETROS GENERALES', 'VALOR'],
+    ['Empresa', state.empresa],
+    ['Horizonte (años 1 a 15)', state.horizonteAnios],
+    ['Tasa ISR (%)', state.tasaISR],
+    ['Costo de Capital (%)', state.costoCapital],
+    ['Rendimiento Mínimo Socios (%)', state.rendimientoMinimo],
+    ['¿Incluir Opción B? (SI / NO)', hasB ? 'SI' : 'NO'],
+    [],
+    ['DATOS DE MAQUINARIA', 'MAQUINARIA ACTUAL', 'OPCIÓN A', 'OPCIÓN B'],
+    ['Nombre Proveedor / Opción', 'ACTUAL', provA.nombre, provB.nombre],
+    ['Compra ($)', cur.compra, provA.compra, provB.compra],
+    ['Instalación ($)', cur.instalacion, provA.instalacion, provB.instalacion],
+    ['Valor de Desecho ($)', cur.valorDesecho, provA.valorDesecho, provB.valorDesecho],
+    ['Vida Útil (años)', cur.vidaUtil, provA.vidaUtil, provB.vidaUtil],
+    ['Años de Uso Actual', cur.aniosUso, '', ''],
+    ['Disposición Usada (venta / toma_a_cuenta / donativo)', '', provA.tipoDisposicion, provB.tipoDisposicion],
+    ['Monto Venta o Toma Usada ($)', '', provA.ventaUsada, provB.ventaUsada],
+    ['Costo Variable (% sobre ventas)', '', provA.cvPorcentaje, provB.cvPorcentaje],
+    [],
+    ['PROYECCIÓN ANUAL (Llena tantos años como indique el Horizonte)'],
+    ['Año', 'Unidades A', 'Precio A ($)', 'Costos Fijos A ($)', 'Ahorros A ($)', 'Unidades B', 'Precio B ($)', 'Costos Fijos B ($)', 'Ahorros B ($)']
+  ];
+
+  for (let t = 0; t < 15; t++) {
+    aoa.push([
+      t + 1,
+      provA.unidadesPorAnio[t] ?? 0,
+      provA.preciosPorAnio[t] ?? 0,
+      provA.costosFijosPorAnio[t] ?? 0,
+      provA.ahorrosPorAnio[t] ?? 0,
+      provB.unidadesPorAnio[t] ?? 0,
+      provB.preciosPorAnio[t] ?? 0,
+      provB.costosFijosPorAnio[t] ?? 0,
+      provB.ahorrosPorAnio[t] ?? 0
+    ]);
+  }
+
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [
+    { wch: 46 }, { wch: 20 }, { wch: 18 }, { wch: 18 },
+    { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 18 }, { wch: 16 }
+  ];
+  return ws;
+}
+
+function downloadExcelTemplate() {
+  if (typeof XLSX === 'undefined') {
+    showToast('Cargando librería Excel, intenta de nuevo...');
+    return;
+  }
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, buildTemplateSheet(appState), 'Plantilla_Datos');
+  const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+  const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  triggerDownload(blob, 'Plantilla_ProyectoFinanzas.xlsx');
+  showToast('Plantilla Excel descargada');
+}
+
+function parseDisposicion(raw) {
+  const s = String(raw ?? '').toLowerCase().trim();
+  if (s.includes('don')) return 'donativo';
+  if (s.includes('toma')) return 'toma_a_cuenta';
+  return 'venta';
+}
+
+function parseTemplateSheet(ws) {
+  const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+  const horizonte = Math.min(15, Math.max(1, Math.round(cleanNum(rows[5]?.[1]) || 5)));
+  const hasB = !['NO', 'N', '0', 'FALSE'].includes(String(rows[9]?.[1] ?? 'SI').trim().toUpperCase());
+
+  const parseProv = (col, fallbackName) => {
+    const unidadesPorAnio = [];
+    const preciosPorAnio = [];
+    const costosFijosPorAnio = [];
+    const ahorrosPorAnio = [];
+    const baseCol = col === 2 ? 1 : 5;
+
+    for (let t = 0; t < horizonte; t++) {
+      const r = rows[24 + t] || [];
+      unidadesPorAnio.push(cleanNum(r[baseCol]));
+      preciosPorAnio.push(cleanNum(r[baseCol + 1]));
+      costosFijosPorAnio.push(cleanNum(r[baseCol + 2]));
+      ahorrosPorAnio.push(cleanNum(r[baseCol + 3]));
+    }
+
+    return {
+      nombre: String(rows[12]?.[col] || fallbackName).trim(),
+      compra: cleanNum(rows[13]?.[col]),
+      instalacion: cleanNum(rows[14]?.[col]),
+      valorDesecho: cleanNum(rows[15]?.[col]),
+      vidaUtil: Math.max(1, cleanNum(rows[16]?.[col]) || horizonte),
+      tipoDisposicion: parseDisposicion(rows[18]?.[col]),
+      ventaUsada: cleanNum(rows[19]?.[col]),
+      cvPorcentaje: cleanNum(rows[20]?.[col]),
+      unidadesPorAnio,
+      preciosPorAnio,
+      costosFijosPorAnio,
+      ahorrosPorAnio
+    };
+  };
+
+  const proveedores = [parseProv(2, 'OPCIÓN A')];
+  if (hasB) proveedores.push(parseProv(3, 'OPCIÓN B'));
+
+  return normalizeState({
+    empresa: String(rows[4]?.[1] || 'Empresa, S.A.').trim(),
+    horizonteAnios: horizonte,
+    tasaISR: cleanNum(rows[6]?.[1]),
+    costoCapital: cleanNum(rows[7]?.[1]),
+    rendimientoMinimo: cleanNum(rows[8]?.[1]),
+    maquinaActual: {
+      compra: cleanNum(rows[13]?.[1]),
+      instalacion: cleanNum(rows[14]?.[1]),
+      valorDesecho: cleanNum(rows[15]?.[1]),
+      vidaUtil: Math.max(1, cleanNum(rows[16]?.[1]) || 1),
+      aniosUso: cleanNum(rows[17]?.[1])
+    },
+    proveedores
+  });
+}
+
+// --- Compresión de imágenes en <canvas> ---
+function compressImageFile(file, maxSide = 1500, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('No se pudo leer la imagen.'));
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Formato de imagen no válido.'));
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxSide || height > maxSide) {
+          if (width >= height) {
+            height = Math.round((height * maxSide) / width);
+            width = maxSide;
+          } else {
+            width = Math.round((width * maxSide) / height);
+            height = maxSide;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+        resolve({
+          id: `img_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          name: file.name || `foto_${uploadedPhotos.length + 1}.jpg`,
+          mimeType: 'image/jpeg',
+          dataUrl,
+          base64: dataUrl.split(',')[1]
+        });
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function readAsArrayBuffer(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onerror = () => reject(new Error(`No se pudo leer ${file.name}`));
+    r.onload = () => resolve(r.result);
+    r.readAsArrayBuffer(file);
+  });
+}
+
+function readAsText(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onerror = () => reject(new Error(`No se pudo leer ${file.name}`));
+    r.onload = () => resolve(String(r.result || ''));
+    r.readAsText(file, 'utf-8');
+  });
+}
+
+function readAsBase64(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onerror = () => reject(new Error(`No se pudo leer ${file.name}`));
+    r.onload = () => {
+      const s = String(r.result || '');
+      resolve(s.includes(',') ? s.split(',')[1] : s);
+    };
+    r.readAsDataURL(file);
+  });
+}
+
+function htmlTablesAndTextToPlain(html) {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(html, 'text/html');
+  doc.querySelectorAll('tr').forEach(tr => {
+    const cells = Array.from(tr.querySelectorAll('th, td')).map(c => c.textContent.replace(/\s+/g, ' ').trim());
+    tr.replaceWith(doc.createTextNode(cells.join('\t') + '\n'));
+  });
+  doc.querySelectorAll('p, li, h1, h2, h3, h4, br').forEach(el => {
+    el.appendChild(doc.createTextNode('\n'));
+  });
+  return (doc.body.textContent || '').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+async function handleIncomingFiles(fileList) {
+  hideAiError();
+  const files = Array.from(fileList || []);
+  if (files.length === 0) return;
+
+  let addedForAI = 0;
+
+  for (const file of files) {
+    const name = file.name || 'archivo';
+    const ext = (name.split('.').pop() || '').toLowerCase();
+
+    try {
+      // 1. Imágenes
+      if (file.type.startsWith('image/')) {
+        if (uploadedPhotos.length >= MAX_PHOTOS) {
+          showAiError(`Máximo ${MAX_PHOTOS} fotos permitidas a la vez.`);
+          continue;
+        }
+        const photo = await compressImageFile(file);
+        uploadedPhotos.push(photo);
+        addedForAI++;
+        continue;
+      }
+
+      // 2. Archivos Excel (.xlsx / .xls)
+      if (ext === 'xlsx' || ext === 'xls') {
+        if (typeof XLSX === 'undefined') {
+          showAiError('La librería Excel aún está cargando. Intenta en un segundo.');
+          continue;
+        }
+        const buf = await readAsArrayBuffer(file);
+        const wb = XLSX.read(buf, { type: 'array' });
+
+        // Si contiene nuestra hoja estructurada Plantilla_Datos, ¡cargar directo sin IA!
+        if (wb.SheetNames.includes('Plantilla_Datos')) {
+          appState = parseTemplateSheet(wb.Sheets['Plantilla_Datos']);
+          renderAll();
+          showToast(`¡Plantilla "${name}" cargada al instante!`);
+          document.getElementById('verdictCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          continue;
+        }
+
+        // Si es un Excel con formato libre de clase, extraer todas las hojas para que la IA lo interprete
+        const sheetsText = wb.SheetNames.map(shName => {
+          const tsv = XLSX.utils.sheet_to_csv(wb.Sheets[shName], { FS: '\t', blankrows: false });
+          return `=== Hoja Excel: ${shName} ===\n${tsv}`;
+        }).join('\n\n');
+
+        uploadedDocs.push({
+          id: `doc_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          name,
+          ext: ext.toUpperCase(),
+          kind: 'text',
+          text: sheetsText
+        });
+        addedForAI++;
+        continue;
+      }
+
+      // 3. Archivos Word (.docx)
+      if (ext === 'docx') {
+        if (typeof mammoth === 'undefined') {
+          showAiError('La librería Word aún está cargando. Intenta en un segundo.');
+          continue;
+        }
+        const buf = await readAsArrayBuffer(file);
+        const htmlRes = await mammoth.convertToHtml({ arrayBuffer: buf });
+        let extracted = htmlTablesAndTextToPlain(htmlRes.value || '');
+        if (!extracted) {
+          const rawRes = await mammoth.extractRawText({ arrayBuffer: buf });
+          extracted = (rawRes.value || '').trim();
+        }
+        uploadedDocs.push({
+          id: `doc_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          name,
+          ext: 'WORD',
+          kind: 'text',
+          text: `=== Documento Word (${name}) ===\n${extracted}`
+        });
+        addedForAI++;
+        continue;
+      }
+
+      // 4. Archivos TXT o CSV
+      if (ext === 'txt' || ext === 'csv' || file.type === 'text/plain') {
+        const txt = await readAsText(file);
+        uploadedDocs.push({
+          id: `doc_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          name,
+          ext: ext.toUpperCase() || 'TXT',
+          kind: 'text',
+          text: `=== Archivo ${name} ===\n${txt.trim()}`
+        });
+        addedForAI++;
+        continue;
+      }
+
+      // 5. Archivos PDF
+      if (ext === 'pdf' || file.type === 'application/pdf') {
+        const base64 = await readAsBase64(file);
+        uploadedDocs.push({
+          id: `doc_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          name,
+          ext: 'PDF',
+          kind: 'pdf',
+          mimeType: 'application/pdf',
+          base64
+        });
+        addedForAI++;
+        continue;
+      }
+
+      showAiError(`Formato no soportado (${name}). Sube fotos, .docx, .xlsx, .csv, .txt o .pdf.`);
+    } catch (err) {
+      showAiError(`No se pudo procesar "${name}": ${err.message || 'archivo inválido'}`);
+    }
+  }
+
+  renderAttachmentsUI();
+  if (addedForAI > 0) {
+    showToast(`${addedForAI} archivo${addedForAI > 1 ? 's' : ''} listo${addedForAI > 1 ? 's' : ''} para extraer con IA`);
+  }
+}
+
+function renderAttachmentsUI() {
+  const total = uploadedPhotos.length + uploadedDocs.length;
+  document.getElementById('attachmentsCounter').textContent =
+    `${total} archivo${total === 1 ? '' : 's'} cargado${total === 1 ? '' : 's'}`;
+  document.getElementById('btnClearAttachments').classList.toggle('hidden', total === 0);
+
+  // Documentos
+  const docBox = document.getElementById('docChipsList');
+  docBox.classList.toggle('hidden', uploadedDocs.length === 0);
+  docBox.innerHTML = uploadedDocs.map(d => `
+    <div class="doc-chip">
+      <div class="doc-chip-info">
+        <span class="doc-ext">${esc(d.ext)}</span>
+        <span class="doc-name" title="${esc(d.name)}">${esc(d.name)}</span>
+      </div>
+      <button type="button" class="chip-remove" data-remove-doc="${d.id}" title="Quitar archivo">&times;</button>
+    </div>
+  `).join('');
+
+  // Fotos
+  const gallery = document.getElementById('photoGallery');
+  gallery.classList.toggle('hidden', uploadedPhotos.length === 0);
+  gallery.innerHTML = uploadedPhotos.map((p, idx) => `
+    <div class="photo-thumb">
+      <img src="${p.dataUrl}" alt="Foto ${idx + 1}" data-open-photo="${p.id}" data-photo-num="${idx + 1}" />
+      <span class="photo-label">Foto ${idx + 1}</span>
+      <button type="button" class="photo-remove" data-remove-photo="${p.id}" title="Eliminar foto">&times;</button>
+    </div>
+  `).join('');
+}
+
+function clearAllAttachments() {
+  uploadedPhotos = [];
+  uploadedDocs = [];
+  document.getElementById('fileInputUnified').value = '';
+  document.getElementById('cameraInputSingle').value = '';
+  renderAttachmentsUI();
+}
+
+// --- Gestión de API Key en localStorage ---
+function getSavedApiKey() {
+  try {
+    return (localStorage.getItem(API_KEY_STORAGE) || '').trim();
+  } catch {
+    return '';
+  }
+}
+
+function updateApiKeyIndicator() {
+  const hasKey = Boolean(getSavedApiKey());
+  const dot = document.getElementById('apiKeyDot');
+  const label = document.getElementById('apiKeyBtnLabel');
+  dot.className = `status-dot ${hasKey ? 'dot-on' : 'dot-off'}`;
+  label.textContent = hasKey ? 'IA Lista' : 'Configurar IA';
+}
+
+function openApiKeyModal() {
+  document.getElementById('apiKeyInput').value = getSavedApiKey();
+  document.getElementById('apiKeyModal').classList.remove('hidden');
+  setTimeout(() => document.getElementById('apiKeyInput').focus(), 50);
+}
+
+function closeApiKeyModal() {
+  document.getElementById('apiKeyModal').classList.add('hidden');
+}
+
+// --- Llamada a Google Gemini API desde el navegador ---
+function showAiError(msg) {
+  const box = document.getElementById('aiErrorBox');
+  document.getElementById('aiErrorText').textContent = msg;
+  box.classList.remove('hidden');
+}
+
+function hideAiError() {
+  document.getElementById('aiErrorBox').classList.add('hidden');
+}
+
+function setAnalyzingState(loading) {
+  document.getElementById('btnAnalyzeAI').disabled = loading;
+  document.getElementById('analyzeIcon').classList.toggle('hidden', loading);
+  document.getElementById('analyzeSpinner').classList.toggle('hidden', !loading);
+  document.getElementById('analyzeLabel').textContent =
+    loading ? 'Analizando problema con IA...' : 'Extraer Datos con IA y Calcular';
+}
+
+async function callGeminiModel(modelName, apiKey, payload) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  return fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+}
+
+async function analyzeWithAI() {
+  hideAiError();
+  const userNotes = document.getElementById('problemText').value.trim();
+
+  if (!userNotes && uploadedPhotos.length === 0 && uploadedDocs.length === 0) {
+    showAiError('Sube al menos una foto, un archivo (Word, Excel, TXT o PDF) o pega el texto del problema.');
+    return;
+  }
+
+  const apiKey = getSavedApiKey();
+  if (!apiKey) {
+    openApiKeyModal();
+    showAiError('Para usar el lector con IA, pega primero tu API Key gratuita de Gemini (solo se guarda en tu navegador).');
+    return;
+  }
+
+  setAnalyzingState(true);
+
+  const systemPrompt = `Eres un experto en Ingeniería Económica y Evaluación Financiera de Proyectos de Reemplazo de Maquinaria.
+Analiza TODAS las fotos, documentos (Word, Excel, TXT, PDF) y texto proporcionados, y extrae los datos numéricos exactos en JSON estricto.
+Reglas:
+1. Montos monetarios como números puros sin símbolos ni comas (ej. 6900000).
+2. Porcentajes (tasaISR, costoCapital, rendimientoMinimo, cvPorcentaje) como número porcentual (ej. 30 para 30%, 18 para 18%).
+3. Expande los arreglos unidadesPorAnio, preciosPorAnio, costosFijosPorAnio y ahorrosPorAnio para que tengan exactamente "horizonteAnios" elementos.
+4. Si existen ahorros o disminuciones de gastos operativos (mano de obra, mantenimiento, energía, etc.), súmalos por año en ahorrosPorAnio.
+5. En tipoDisposicion usa únicamente: "venta", "toma_a_cuenta" o "donativo". Si es donativo, pon ventaUsada en 0.
+6. Si el ejercicio evalúa 1 proveedor devuelve 1 elemento en proveedores; si compara 2 alternativas devuelve las 2.`;
+
+  const textChunks = [];
+  if (userNotes) {
+    textChunks.push(`=== Indicaciones / Texto del usuario ===\n${userNotes}`);
+  }
+  uploadedDocs.filter(d => d.kind === 'text').forEach(d => {
+    textChunks.push(d.text);
+  });
+
+  const promptIntro = textChunks.length > 0
+    ? `Extrae todos los datos financieros del ejercicio combinando la siguiente información y los archivos visuales adjuntos:\n\n${textChunks.join('\n\n')}`
+    : 'Lee cuidadosamente las imágenes/documentos adjuntos en orden y extrae todos los datos financieros del estudio de reemplazo de maquinaria.';
+
+  const parts = [{ text: promptIntro }];
+
+  uploadedDocs.filter(d => d.kind === 'pdf').forEach(pdf => {
+    parts.push({ inlineData: { mimeType: pdf.mimeType, data: pdf.base64 } });
+  });
+
+  uploadedPhotos.forEach(p => {
+    parts.push({ inlineData: { mimeType: p.mimeType, data: p.base64 } });
+  });
+
+  const responseSchema = {
+    type: 'OBJECT',
+    properties: {
+      empresa: { type: 'STRING' },
+      tasaISR: { type: 'NUMBER' },
+      costoCapital: { type: 'NUMBER' },
+      rendimientoMinimo: { type: 'NUMBER' },
+      horizonteAnios: { type: 'INTEGER' },
+      maquinaActual: {
+        type: 'OBJECT',
+        properties: {
+          compra: { type: 'NUMBER' },
+          instalacion: { type: 'NUMBER' },
+          valorDesecho: { type: 'NUMBER' },
+          vidaUtil: { type: 'NUMBER' },
+          aniosUso: { type: 'NUMBER' }
+        },
+        required: ['compra', 'instalacion', 'valorDesecho', 'vidaUtil', 'aniosUso']
+      },
+      proveedores: {
+        type: 'ARRAY',
+        items: {
+          type: 'OBJECT',
+          properties: {
+            nombre: { type: 'STRING' },
+            compra: { type: 'NUMBER' },
+            instalacion: { type: 'NUMBER' },
+            valorDesecho: { type: 'NUMBER' },
+            vidaUtil: { type: 'NUMBER' },
+            ventaUsada: { type: 'NUMBER' },
+            tipoDisposicion: { type: 'STRING' },
+            cvPorcentaje: { type: 'NUMBER' },
+            unidadesPorAnio: { type: 'ARRAY', items: { type: 'NUMBER' } },
+            preciosPorAnio: { type: 'ARRAY', items: { type: 'NUMBER' } },
+            costosFijosPorAnio: { type: 'ARRAY', items: { type: 'NUMBER' } },
+            ahorrosPorAnio: { type: 'ARRAY', items: { type: 'NUMBER' } }
+          },
+          required: [
+            'nombre', 'compra', 'instalacion', 'valorDesecho', 'vidaUtil',
+            'ventaUsada', 'tipoDisposicion', 'cvPorcentaje',
+            'unidadesPorAnio', 'preciosPorAnio', 'costosFijosPorAnio', 'ahorrosPorAnio'
+          ]
+        }
+      }
+    },
+    required: ['empresa', 'tasaISR', 'costoCapital', 'rendimientoMinimo', 'horizonteAnios', 'maquinaActual', 'proveedores']
+  };
+
+  const payload = {
+    contents: [{ role: 'user', parts }],
+    systemInstruction: { parts: [{ text: systemPrompt }] },
+    generationConfig: {
+      responseMimeType: 'application/json',
+      responseSchema
+    }
+  };
+
+  try {
+    let res = await callGeminiModel('gemini-2.5-flash', apiKey, payload);
+    if (res.status === 404 || res.status === 503) {
+      res = await callGeminiModel('gemini-2.0-flash', apiKey, payload);
+    }
+
+    if (!res.ok) {
+      let errDetail = '';
+      try {
+        const errJson = await res.json();
+        errDetail = errJson?.error?.message || '';
+      } catch {}
+      if (res.status === 400 || res.status === 403) {
+        throw new Error('La API Key de Gemini no es válida o no tiene permisos. Revísala en "Configurar IA".');
+      }
+      if (res.status === 429) {
+        throw new Error('Se alcanzó el límite gratuito por minuto de Gemini. Espera 20 segundos y vuelve a intentar.');
+      }
+      throw new Error(errDetail || `Error HTTP ${res.status}`);
+    }
+
+    const data = await res.json();
+    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!rawText) throw new Error('La IA devolvió una respuesta vacía. Intenta con una imagen o texto más claro.');
+
+    appState = normalizeState(JSON.parse(rawText));
+    renderAll();
+    showToast(`¡Datos extraídos correctamente: ${appState.empresa}!`);
+    document.getElementById('verdictCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (err) {
+    showAiError(err.message || 'No se pudo analizar el archivo con IA.');
+  } finally {
+    setAnalyzingState(false);
+  }
+}
+
+// ============================================================================
+// 9. HISTORIAL LOCAL, TEMA CLARO/OSCURO Y EVENTOS DE INTERFAZ
 // ============================================================================
 function getHistory() {
   try {
@@ -1549,42 +2109,19 @@ function bindEvents() {
     renderAll();
   });
 
-  // Presets, Guardar, Limpiar, Exportar, Imprimir y Tema
-  document.querySelectorAll('[data-preset]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const key = btn.dataset.preset;
-      appState = normalizeState(PRESETS[key]);
-      renderAll();
-      showToast(`Cargado: ${appState.empresa}`);
-    });
-  });
-
+  // Guardar, Limpiar, Exportar, Imprimir y Tema
   document.getElementById('btnSaveCase').addEventListener('click', saveCurrentToHistory);
   document.getElementById('btnClearAll').addEventListener('click', () => {
-    appState = normalizeState({
-      empresa: 'Nuevo Proyecto, S.A.',
-      tasaISR: 30,
-      costoCapital: 18,
-      rendimientoMinimo: 25,
-      horizonteAnios: 5,
-      maquinaActual: { compra: 0, instalacion: 0, valorDesecho: 0, vidaUtil: 10, aniosUso: 0 },
-      proveedores: [
-        {
-          nombre: 'OPCIÓN A',
-          compra: 0, instalacion: 0, valorDesecho: 0, vidaUtil: 5, ventaUsada: 0, tipoDisposicion: 'venta', cvPorcentaje: 0,
-          unidadesPorAnio: [0, 0, 0, 0, 0], preciosPorAnio: [0, 0, 0, 0, 0], costosFijosPorAnio: [0, 0, 0, 0, 0], ahorrosPorAnio: [0, 0, 0, 0, 0]
-        },
-        {
-          nombre: 'OPCIÓN B',
-          compra: 0, instalacion: 0, valorDesecho: 0, vidaUtil: 5, ventaUsada: 0, tipoDisposicion: 'venta', cvPorcentaje: 0,
-          unidadesPorAnio: [0, 0, 0, 0, 0], preciosPorAnio: [0, 0, 0, 0, 0], costosFijosPorAnio: [0, 0, 0, 0, 0], ahorrosPorAnio: [0, 0, 0, 0, 0]
-        }
-      ]
-    });
+    hideAiError();
+    clearAllAttachments();
+    document.getElementById('problemText').value = '';
+    appState = normalizeState(createBlankState());
     renderAll();
     showToast('Formulario limpio para capturar un nuevo ejercicio');
   });
 
+  document.getElementById('btnDownloadTemplate').addEventListener('click', downloadExcelTemplate);
+  document.getElementById('btnDownloadTemplateInline').addEventListener('click', downloadExcelTemplate);
   document.getElementById('btnExportExcel').addEventListener('click', exportAllToExcel);
   document.getElementById('btnExportCSV').addEventListener('click', exportAllToCSV);
   document.getElementById('btnPrint').addEventListener('click', () => window.print());
@@ -1594,6 +2131,9 @@ function bindEvents() {
   });
 
   // Paneles colapsables
+  document.getElementById('btnToggleImport').addEventListener('click', function () {
+    toggleCollapsible(this, 'importContent', 'importChevron');
+  });
   document.getElementById('btnToggleEditor').addEventListener('click', function () {
     toggleCollapsible(this, 'editorContent', 'editorChevron');
   });
@@ -1604,11 +2144,130 @@ function bindEvents() {
     copyStepsText(this);
   });
 
-  // Botones de copiar tabla (delegación global)
+  // Importador de archivos (Dropzone + Cámara + Ctrl+V)
+  const dropZone = document.getElementById('dropZone');
+  const fileInput = document.getElementById('fileInputUnified');
+  const camInput = document.getElementById('cameraInputSingle');
+
+  dropZone.addEventListener('click', () => fileInput.click());
+  document.getElementById('btnPickFiles').addEventListener('click', (e) => {
+    e.stopPropagation();
+    fileInput.click();
+  });
+  document.getElementById('btnTakePhoto').addEventListener('click', (e) => {
+    e.stopPropagation();
+    camInput.click();
+  });
+
+  fileInput.addEventListener('change', (e) => {
+    handleIncomingFiles(e.target.files);
+    e.target.value = '';
+  });
+  camInput.addEventListener('change', (e) => {
+    handleIncomingFiles(e.target.files);
+    e.target.value = '';
+  });
+
+  ['dragenter', 'dragover'].forEach(ev => {
+    dropZone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      dropZone.classList.add('drop-active');
+    });
+  });
+  ['dragleave', 'drop'].forEach(ev => {
+    dropZone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('drop-active');
+    });
+  });
+  dropZone.addEventListener('drop', (e) => {
+    if (e.dataTransfer?.files) handleIncomingFiles(e.dataTransfer.files);
+  });
+
+  window.addEventListener('paste', (e) => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    const imgs = [];
+    for (const item of items) {
+      if (item.type.startsWith('image/')) {
+        const f = item.getAsFile();
+        if (f) imgs.push(f);
+      }
+    }
+    if (imgs.length > 0) handleIncomingFiles(imgs);
+  });
+
+  document.getElementById('btnClearAttachments').addEventListener('click', clearAllAttachments);
+  document.getElementById('btnAnalyzeAI').addEventListener('click', analyzeWithAI);
+
+  // Modal API Key Gemini
+  document.getElementById('btnOpenApiKey').addEventListener('click', openApiKeyModal);
+  document.getElementById('btnConfigKeyInline').addEventListener('click', openApiKeyModal);
+  document.getElementById('btnCloseApiKey').addEventListener('click', closeApiKeyModal);
+  document.getElementById('apiKeyModal').addEventListener('click', (e) => {
+    if (e.target.id === 'apiKeyModal') closeApiKeyModal();
+  });
+  document.getElementById('btnSaveApiKey').addEventListener('click', () => {
+    const val = document.getElementById('apiKeyInput').value.trim();
+    if (!val) {
+      showToast('Escribe una API Key válida antes de guardar');
+      return;
+    }
+    try {
+      localStorage.setItem(API_KEY_STORAGE, val);
+    } catch {}
+    updateApiKeyIndicator();
+    hideAiError();
+    closeApiKeyModal();
+    showToast('API Key guardada en este navegador');
+  });
+  document.getElementById('btnDeleteApiKey').addEventListener('click', () => {
+    try {
+      localStorage.removeItem(API_KEY_STORAGE);
+    } catch {}
+    document.getElementById('apiKeyInput').value = '';
+    updateApiKeyIndicator();
+    closeApiKeyModal();
+    showToast('API Key eliminada de este navegador');
+  });
+
+  // Lightbox de fotos
+  document.getElementById('btnCloseLightbox').addEventListener('click', () => {
+    document.getElementById('lightboxModal').classList.add('hidden');
+  });
+  document.getElementById('lightboxModal').addEventListener('click', (e) => {
+    if (e.target.id === 'lightboxModal') {
+      document.getElementById('lightboxModal').classList.add('hidden');
+    }
+  });
+
+  // Delegación global: copiar tabla, borrar doc/foto, abrir foto
   document.addEventListener('click', (e) => {
     const copyBtn = e.target.closest('[data-copy-table]');
     if (copyBtn) {
       copyTableTSV(copyBtn.dataset.copyTable, copyBtn);
+      return;
+    }
+    const rmDoc = e.target.closest('[data-remove-doc]');
+    if (rmDoc) {
+      uploadedDocs = uploadedDocs.filter(d => d.id !== rmDoc.dataset.removeDoc);
+      renderAttachmentsUI();
+      return;
+    }
+    const rmPhoto = e.target.closest('[data-remove-photo]');
+    if (rmPhoto) {
+      uploadedPhotos = uploadedPhotos.filter(p => p.id !== rmPhoto.dataset.removePhoto);
+      renderAttachmentsUI();
+      return;
+    }
+    const openPhoto = e.target.closest('[data-open-photo]');
+    if (openPhoto) {
+      const p = uploadedPhotos.find(x => x.id === openPhoto.dataset.openPhoto);
+      if (p) {
+        document.getElementById('lightboxTitle').textContent = `Foto ${openPhoto.dataset.photoNum} — ${p.name}`;
+        document.getElementById('lightboxImg').src = p.dataUrl;
+        document.getElementById('lightboxModal').classList.remove('hidden');
+      }
     }
   });
 
@@ -1643,6 +2302,7 @@ window.addEventListener('DOMContentLoaded', () => {
   } catch {}
   applyTheme(savedTheme === 'dark');
   document.getElementById('historyCountBadge').textContent = getHistory().length;
+  updateApiKeyIndicator();
   bindEvents();
   renderAll();
 });
