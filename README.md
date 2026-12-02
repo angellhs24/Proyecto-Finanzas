@@ -1,4 +1,20 @@
-# Proyecto de Finanzas — Evaluador de Reemplazo de Maquinaria
+# Proyecto Final de Finanzas — Evaluador de Reemplazo de Maquinaria
+
+- **Materia:** Finanzas
+- **Secuencia:** 5CM52
+- **Trabajo:** Proyecto Final de Finanzas
+
+## Integrantes del Equipo
+
+- Cuellar Duran Luis Abelardo
+- Hernández Santillán Luis Ángel
+- Nava Velázquez Kiara
+- Palacios Herrera Sebastian
+- Vazquez Velazquez Camila Nicol
+
+---
+
+## Descripción
 
 Aplicación web interactiva desarrollada con **HTML5, CSS3 y JavaScript** para evaluar proyectos de inversión y reemplazo de maquinaria en tiempo real, compatible al 100% con **GitHub Pages**.
 
