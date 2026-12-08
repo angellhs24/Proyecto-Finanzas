@@ -1782,13 +1782,59 @@ function setAnalyzingState(loading) {
     loading ? 'Analizando problema con IA...' : 'Extraer Datos con IA y Calcular';
 }
 
-async function callGeminiModel(modelName, apiKey, payload) {
+async function getAvailableGeminiModels(apiKey) {
+  const fallback = ['gemini-flash-latest', 'gemini-2.5-flash'];
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`
+    );
+    if (!res.ok) return fallback;
+    const data = await res.json();
+    const list = (data.models || [])
+      .filter(m =>
+        Array.isArray(m.supportedGenerationMethods) &&
+        m.supportedGenerationMethods.includes('generateContent')
+      )
+      .map(m => String(m.name || '').replace(/^models\//, ''))
+      .filter(name =>
+        /^gemini-/i.test(name) &&
+        !/embedding|aqa|imagen|veo|tts|audio|live|robotics|computer-use|image|gemma|learnlm|1\.0|1\.5|2\.0/i.test(name)
+      );
+
+    if (list.length === 0) return fallback;
+
+    const score = (name) => {
+      let s = 0;
+      if (name.includes('flash')) s += 100;
+      if (!name.includes('lite')) s += 20;
+      if (name === 'gemini-flash-latest') s += 50;
+      if (!name.includes('preview') && !name.includes('exp')) s += 15;
+      const ver = name.match(/gemini-(\d+)(?:\.(\d+))?/i);
+      if (ver) s += parseInt(ver[1], 10) * 30 + parseInt(ver[2] || '0', 10) * 3;
+      return s;
+    };
+
+    return [...new Set(list)].sort((a, b) => score(b) - score(a)).slice(0, 4);
+  } catch {
+    return fallback;
+  }
+}
+
+async function callGeminiModel(modelName, apiKey, payload, timeoutMs = 45000) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  return fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    return await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: controller.signal
+    });
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function analyzeWithAI() {
@@ -1812,12 +1858,13 @@ async function analyzeWithAI() {
   const systemPrompt = `Eres un experto en Ingeniería Económica y Evaluación Financiera de Proyectos de Reemplazo de Maquinaria.
 Analiza TODAS las fotos, documentos (Word, Excel, TXT, PDF) y texto proporcionados, y extrae los datos numéricos exactos en JSON estricto.
 Reglas:
-1. Montos monetarios como números puros sin símbolos ni comas (ej. 6900000).
-2. Porcentajes (tasaISR, costoCapital, rendimientoMinimo, cvPorcentaje) como número porcentual (ej. 30 para 30%, 18 para 18%).
+1. Montos monetarios como números puros sin símbolos ni comas (ej. 2400000).
+2. Porcentajes (tasaISR, costoCapital, rendimientoMinimo, cvPorcentaje) como número porcentual (ej. 30 para 30%, 13 para 13%). Si solo existe una tasa de descuento/TREMA, úsala en costoCapital y rendimientoMinimo.
 3. Expande los arreglos unidadesPorAnio, preciosPorAnio, costosFijosPorAnio y ahorrosPorAnio para que tengan exactamente "horizonteAnios" elementos.
-4. Si existen ahorros o disminuciones de gastos operativos (mano de obra, mantenimiento, energía, etc.), súmalos por año en ahorrosPorAnio.
-5. En tipoDisposicion usa únicamente: "venta", "toma_a_cuenta" o "donativo". Si es donativo, pon ventaUsada en 0.
-6. Si el ejercicio evalúa 1 proveedor devuelve 1 elemento en proveedores; si compara 2 alternativas devuelve las 2.`;
+4. Si el problema da "Ingresos del Año 1" y "% de crecimiento anual" en lugar de unidades y precio, calcula el ingreso de cada año, pon 1 en unidadesPorAnio y coloca el ingreso calculado en preciosPorAnio. Haz lo mismo calculando costosFijosPorAnio con su tasa de crecimiento si aplica.
+5. Si existen ahorros o disminuciones de gastos operativos, súmalos por año en ahorrosPorAnio.
+6. En tipoDisposicion usa únicamente: "venta", "toma_a_cuenta" o "donativo". Si es donativo, pon ventaUsada en 0.
+7. Si el ejercicio evalúa 1 opción devuelve 1 elemento en proveedores; si compara 2 opciones o 2 empresas (Empresa A y Empresa B) devuelve ambas en proveedores.`;
 
   const textChunks = [];
   if (userNotes) {
@@ -1829,7 +1876,7 @@ Reglas:
 
   const promptIntro = textChunks.length > 0
     ? `Extrae todos los datos financieros del ejercicio combinando la siguiente información y los archivos visuales adjuntos:\n\n${textChunks.join('\n\n')}`
-    : 'Lee cuidadosamente las imágenes/documentos adjuntos en orden y extrae todos los datos financieros del estudio de reemplazo de maquinaria.';
+    : 'Lee cuidadosamente las imágenes/documentos adjuntos en orden y extrae todos los datos financieros del estudio.';
 
   const parts = [{ text: promptIntro }];
 
@@ -1898,35 +1945,50 @@ Reglas:
     }
   };
 
+  const errorsLog = [];
+
   try {
-    let res = await callGeminiModel('gemini-2.5-flash', apiKey, payload);
-    if (res.status === 404 || res.status === 503) {
-      res = await callGeminiModel('gemini-2.0-flash', apiKey, payload);
-    }
+    const models = await getAvailableGeminiModels(apiKey);
 
-    if (!res.ok) {
-      let errDetail = '';
+    for (const modelName of models) {
+      document.getElementById('analyzeLabel').textContent = `Analizando con ${modelName}...`;
+      let res;
       try {
-        const errJson = await res.json();
-        errDetail = errJson?.error?.message || '';
-      } catch {}
-      if (res.status === 400 || res.status === 403) {
-        throw new Error('La API Key de Gemini no es válida o no tiene permisos. Revísala en "Configurar IA".');
+        res = await callGeminiModel(modelName, apiKey, payload, 45000);
+      } catch (netErr) {
+        errorsLog.push(`${modelName}: ${netErr.name === 'AbortError' ? 'tiempo agotado' : netErr.message}`);
+        continue;
       }
-      if (res.status === 429) {
-        throw new Error('Se alcanzó el límite gratuito por minuto de Gemini. Espera 20 segundos y vuelve a intentar.');
+
+      if (!res.ok) {
+        let errDetail = '';
+        try {
+          const errJson = await res.json();
+          errDetail = errJson?.error?.message || '';
+        } catch {}
+        if (res.status === 403 || (res.status === 400 && /api.?key/i.test(errDetail))) {
+          throw new Error('La API Key de Gemini no es válida o no tiene permisos. Revísala en "Configurar IA".');
+        }
+        errorsLog.push(`${modelName} (${res.status}): ${errDetail || 'error'}`);
+        continue;
       }
-      throw new Error(errDetail || `Error HTTP ${res.status}`);
+
+      const data = await res.json();
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!rawText) {
+        errorsLog.push(`${modelName}: respuesta vacía`);
+        continue;
+      }
+
+      const cleaned = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+      appState = normalizeState(JSON.parse(cleaned));
+      renderAll();
+      showToast(`¡Datos extraídos correctamente: ${appState.empresa}!`);
+      document.getElementById('verdictCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
     }
 
-    const data = await res.json();
-    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) throw new Error('La IA devolvió una respuesta vacía. Intenta con una imagen o texto más claro.');
-
-    appState = normalizeState(JSON.parse(rawText));
-    renderAll();
-    showToast(`¡Datos extraídos correctamente: ${appState.empresa}!`);
-    document.getElementById('verdictCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    throw new Error(errorsLog[0] || 'Ningún modelo de Gemini respondió. Intenta de nuevo en unos segundos.');
   } catch (err) {
     showAiError(err.message || 'No se pudo analizar el archivo con IA.');
   } finally {
